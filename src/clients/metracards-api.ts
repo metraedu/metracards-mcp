@@ -70,12 +70,9 @@ export type CreatePresignedUrlBody = {
 };
 
 export type GenerateAudioInput = {
+  flashcardId: string;
+  side: 'front' | 'back';
   text: string;
-  language: string;
-};
-
-export type GenerateAudioResult = {
-  audioBase64: string;
   language: string;
 };
 
@@ -360,44 +357,24 @@ export class MetraCardsApiClient {
     return { url: parsed.url, expiresIn: parsed.expiresIn };
   }
 
-  async generateAudio(
-    input: GenerateAudioInput,
-  ): Promise<GenerateAudioResult> {
+  async generateAudio(input: GenerateAudioInput): Promise<unknown> {
     const response = await this.request(
-      '/audio',
+      `/flashcards/${input.flashcardId}/audio`,
       {
         method: 'POST',
         headers: {
           Accept: 'application/json',
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ text: input.text, lang: input.language }),
+        body: JSON.stringify({
+          side: input.side,
+          text: input.text,
+          language: input.language,
+        }),
       },
       { auth: true },
     );
-    const parsed = (await this.readJsonOrThrow(
-      response,
-      'generate audio',
-    )) as {
-      audio?: unknown;
-      language?: unknown;
-      data?: { audio?: unknown; language?: unknown };
-    };
-    const audioBase64 =
-      (typeof parsed.audio === 'string' ? parsed.audio : undefined) ??
-      (typeof parsed.data?.audio === 'string' ? parsed.data.audio : undefined);
-    if (!audioBase64) {
-      throw new MetraCardsApiError(
-        'MetraCards API generate audio response missing audio',
-      );
-    }
-    const language =
-      (typeof parsed.language === 'string' ? parsed.language : undefined) ??
-      (typeof parsed.data?.language === 'string'
-        ? parsed.data.language
-        : undefined) ??
-      input.language;
-    return { audioBase64, language };
+    return this.readJsonOrThrow(response, 'generate audio');
   }
 
   async listReviews(opts?: {

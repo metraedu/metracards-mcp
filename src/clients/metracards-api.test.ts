@@ -500,15 +500,18 @@ describe('MetraCardsApiClient.createPresignedUrl', () => {
 });
 
 describe('MetraCardsApiClient.generateAudio', () => {
-  it('POSTs /audio with text+lang and returns base64 + language', async () => {
+  it('POSTs /flashcards/:id/audio and returns the updated flashcard', async () => {
     const originalFetch = globalThis.fetch;
+    let capturedUrl = '';
     let capturedBody: string | null = null;
-    globalThis.fetch = async (_url, init) => {
+    const flashcard = { id: 'abc', front: 'hi', audio_file_url: 'https://s3/audio.mp3' };
+    globalThis.fetch = async (url, init) => {
+      capturedUrl = String(url);
       capturedBody = typeof init?.body === 'string' ? init.body : null;
-      return new Response(
-        JSON.stringify({ audio: 'YWFh', language: 'en' }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      );
+      return new Response(JSON.stringify(flashcard), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
     };
 
     try {
@@ -517,36 +520,14 @@ describe('MetraCardsApiClient.generateAudio', () => {
         clearCache: () => undefined,
       });
       const result = await client.generateAudio({
+        flashcardId: 'abc',
+        side: 'front',
         text: 'hello',
         language: 'en',
       });
-      assert.equal(capturedBody, JSON.stringify({ text: 'hello', lang: 'en' }));
-      assert.deepEqual(result, { audioBase64: 'YWFh', language: 'en' });
-    } finally {
-      globalThis.fetch = originalFetch;
-    }
-  });
-
-  it('throws when audio payload missing', async () => {
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = async () =>
-      new Response(JSON.stringify({ language: 'en' }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-    try {
-      const client = new MetraCardsApiClient('http://example.test', {
-        getIdToken: async () => 'tok',
-        clearCache: () => undefined,
-      });
-      await assert.rejects(
-        () => client.generateAudio({ text: 'x', language: 'en' }),
-        (err: unknown) => {
-          assert.ok(err instanceof MetraCardsApiError);
-          return true;
-        },
-      );
+      assert.ok(capturedUrl.endsWith('/flashcards/abc/audio'));
+      assert.equal(capturedBody, JSON.stringify({ side: 'front', text: 'hello', language: 'en' }));
+      assert.deepEqual(result, flashcard);
     } finally {
       globalThis.fetch = originalFetch;
     }
