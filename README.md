@@ -44,7 +44,7 @@ You need a MetraCards account (the same Google or Apple login used in the app an
 | `cards_delete` | `DELETE /flashcards/{id}` (auth) |
 | `cards_media_presign` | `POST /s3/presigned-url` (auth). Returns a presigned PUT URL plus the flashcard fields to set, so the file never becomes base64 in the context. |
 | `cards_upload_media` | Presign and S3 PUT from `file_path` or `content_base64` (one or the other, not both). |
-| `cards_generate_audio` | `POST /audio` → upload TTS to S3 |
+| `cards_generate_audio` | `POST /flashcards/{id}/audio` (auth; `side`, `text`, `language`). The API generates the TTS, stores the mp3 in S3 and attaches it to the flashcard; returns the updated flashcard. |
 | `reviews_list` | `GET /reviews` (auth; optional `card_id`, `since`) |
 | `reviews_get` | `GET /reviews/{id}` (auth) |
 | `reviews_create` | `POST /reviews` (auth) |

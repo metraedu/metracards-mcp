@@ -28,5 +28,5 @@ export function registerCardsTools(
   registerCardsDeleteBatch(server, client);
   registerCardsMediaPresign(server, client, deps);
   registerCardsUploadMedia(server, client, deps);
-  registerCardsGenerateAudio(server, client, deps);
+  registerCardsGenerateAudio(server, client);
 }
