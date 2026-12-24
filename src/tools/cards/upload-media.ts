@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
 import { uploadMediaFile as uploadFromPath } from '../../media/upload.js';
-import { uuidSchema } from '../schemas.js';
+import { MIRROR_READ_ONLY, uuidSchema } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 import type { CardsToolDeps } from './deps.js';
 import { attachMediaToFlashcard, uploadFromBase64 } from './media.js';
@@ -37,7 +37,8 @@ export function registerCardsUploadMedia(
     'cards_upload_media',
     {
       description:
-        'Upload image/audio to MetraCards media storage (file_path XOR content_base64) and attach it to the flashcard. On hosted HTTP there is no local disk: prefer cards_media_presign instead of sending content_base64.',
+        'Upload image/audio to MetraCards media storage (file_path XOR content_base64) and attach it to the flashcard. On hosted HTTP there is no local disk: prefer cards_media_presign instead of sending content_base64. ' +
+        MIRROR_READ_ONLY,
       inputSchema: uploadMediaInputSchema,
     },
     async (input) => {

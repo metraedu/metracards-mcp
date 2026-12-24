@@ -52,11 +52,21 @@ export const deckCreateItemSchema = z.object({
   daily_new_cards_limit: z.number().int().min(1).optional(),
 });
 
+export const MIRROR_READ_ONLY =
+  'Content of an inverted card (source_card_id set) is read-only: edit the original instead.';
+
+export const MIRROR_DELETE =
+  'Deleting the original also deletes its inverted card; deleting the inverted card keeps the original.';
+
 export const cardCreateItemSchema = z
   .object({
     id: uuidSchema.optional(),
     deck_id: uuidSchema,
-    source_card_id: uuidSchema.optional(),
+    source_card_id: uuidSchema
+      .optional()
+      .describe(
+        'Original card id. Creates its inverted card (front and back swapped): omit front, back, media and id.',
+      ),
     front: z.string().optional(),
     back: z.string().optional(),
     category: z.string().nullable().optional(),

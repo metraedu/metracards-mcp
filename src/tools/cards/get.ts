@@ -11,7 +11,8 @@ export function registerCardsGet(
   server.registerTool(
     'cards_get',
     {
-      description: 'Get a flashcard by id',
+      description:
+        'Get a flashcard by id. Inverted cards have source_card_id set and come with content already filled in.',
       inputSchema: z.object({ id: uuidSchema }),
     },
     async ({ id }) => {
