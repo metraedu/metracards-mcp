@@ -1,0 +1,152 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { McpServer } from '@modelcontextprotocol/server';
+import { MetraCardsApiClient } from '../clients/metracards-api.ts';
+
+// Tool sources import siblings as ".js"; map them to ".ts" so tests run unbuilt.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    try {
+      return nextResolve(specifier, context);
+    } catch (err) {
+      if (!specifier.endsWith('.js')) throw err;
+      return nextResolve(`${specifier.slice(0, -3)}.ts`, context);
+    }
+  },
+});
+const { registerCardsTools } = await import('./cards/index.ts');
+
+const DECK = '11111111-1111-4111-8111-111111111111';
+const SOURCE = '33333333-3333-4333-8333-333333333333';
+
+type ToolResult = { isError?: boolean; content: { text: string }[] };
+
+/** Calls a cards tool through the MCP protocol, with the API answered by `reply`. */
+async function callTool(
+  name: string,
+  args: Record<string, unknown>,
+  reply: { status?: number; body?: unknown } = {},
+) {
+  const requests: { method: string; path: string; body: unknown }[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    requests.push({
+      method: init?.method ?? 'GET',
+      path: new URL(String(url)).pathname,
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    });
+    return new Response(JSON.stringify(reply.body ?? {}), {
+      status: reply.status ?? 200,
+    });
+  };
+
+  const tokenProvider = {
+    getIdToken: async () => 'token',
+    clearCache: () => undefined,
+  };
+  const server = new McpServer({ name: 'test', version: '0' });
+  registerCardsTools(
+    server,
+    new MetraCardsApiClient('http://api.test', tokenProvider),
+    { tokenProvider: tokenProvider as never, maxMediaBytes: 1 },
+  );
+
+  let deliver: (message: unknown) => void = () => undefined;
+  const response = new Promise<any>((resolve) => {
+    deliver = resolve;
+  });
+  const transport: any = {
+    start: async () => undefined,
+    close: async () => undefined,
+    send: async (message: unknown) => deliver(message),
+  };
+  await server.connect(transport);
+
+  try {
+    transport.onmessage({
+      jsonrpc: '2.0',
+      id: 1,
+      method: name === 'tools/list' ? name : 'tools/call',
+      params: name === 'tools/list' ? {} : { name, arguments: args },
+    });
+    const message = await response;
+    return { requests, result: message.result as ToolResult & { tools: any[] } };
+  } finally {
+    globalThis.fetch = originalFetch;
+    await server.close();
+  }
+}
+
+describe('cards_create with source_card_id', () => {
+  it('creates a mirror without front, back or id', async () => {
+    // When
+    const { requests, result } = await callTool('cards_create', {
+      deck_id: DECK,
+      source_card_id: SOURCE,
+    });
+    // Then
+    assert.notEqual(result.isError, true, result.content[0].text);
+    assert.deepEqual(requests, [
+      {
+        method: 'POST',
+        path: '/flashcards',
+        body: { deck_id: DECK, source_card_id: SOURCE, front: '', back: '' },
+      },
+    ]);
+  });
+
+  for (const missing of ['front', 'back']) {
+    it(`still requires ${missing} for a regular card`, async () => {
+      const args: Record<string, unknown> = { deck_id: DECK, front: 'a', back: 'b' };
+      delete args[missing];
+      const { requests, result } = await callTool('cards_create', args);
+      assert.equal(result.isError, true);
+      assert.match(result.content[0].text, new RegExp(missing));
+      assert.equal(requests.length, 0);
+    });
+  }
+
+  it('rejects a source_card_id that is not a UUID', async () => {
+    const { requests, result } = await callTool('cards_create', {
+      deck_id: DECK,
+      source_card_id: 'abc',
+    });
+    assert.equal(result.isError, true);
+    assert.equal(requests.length, 0);
+  });
+});
+
+describe('cards_create_batch with source_card_id', () => {
+  it('mixes originals and mirrors keeping the order', async () => {
+    const { requests, result } = await callTool('cards_create_batch', {
+      items: [
+        { deck_id: DECK, source_card_id: SOURCE },
+        { id: SOURCE, deck_id: DECK, front: 'a', back: 'b' },
+      ],
+    });
+    assert.notEqual(result.isError, true, result.content[0].text);
+    assert.deepEqual(requests[0].body, [
+      { deck_id: DECK, source_card_id: SOURCE, front: '', back: '' },
+      { id: SOURCE, deck_id: DECK, front: 'a', back: 'b' },
+    ]);
+  });
+
+  it('requires front and back on items without source_card_id', async () => {
+    const { requests, result } = await callTool('cards_create_batch', {
+      items: [{ deck_id: DECK }],
+    });
+    assert.equal(result.isError, true);
+    assert.equal(requests.length, 0);
+  });
+
+  it('advertises front and back as optional and source_card_id in the schema', async () => {
+    const { result } = await callTool('tools/list', {});
+    for (const name of ['cards_create', 'cards_create_batch']) {
+      const schema = result.tools.find((t) => t.name === name).inputSchema;
+      const item = schema.properties.items?.items ?? schema;
+      assert.deepEqual(item.required, ['deck_id']);
+      assert.equal(item.properties.source_card_id.format, 'uuid');
+    }
+  });
+});

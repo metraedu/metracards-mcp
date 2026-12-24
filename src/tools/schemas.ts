@@ -52,11 +52,31 @@ export const deckCreateItemSchema = z.object({
   daily_new_cards_limit: z.number().int().min(1).optional(),
 });
 
-export const cardCreateItemSchema = z.object({
-  id: uuidSchema.optional(),
-  deck_id: uuidSchema,
-  front: z.string(),
-  back: z.string(),
-  category: z.string().nullable().optional(),
-  ...mediaFieldsSchema,
-});
+export const cardCreateItemSchema = z
+  .object({
+    id: uuidSchema.optional(),
+    deck_id: uuidSchema,
+    source_card_id: uuidSchema.optional(),
+    front: z.string().optional(),
+    back: z.string().optional(),
+    category: z.string().nullable().optional(),
+    ...mediaFieldsSchema,
+  })
+  .superRefine((card, ctx) => {
+    if (card.source_card_id) return;
+    for (const side of ['front', 'back'] as const) {
+      if (card[side] === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [side],
+          message: `${side} is required without source_card_id`,
+        });
+      }
+    }
+  })
+  // The API ignores content on a mirror but still expects both strings.
+  .transform((card) => ({
+    ...card,
+    front: card.front ?? '',
+    back: card.back ?? '',
+  }));
