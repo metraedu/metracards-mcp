@@ -8,6 +8,7 @@ You need a MetraCards account (the same Google or Apple login used in the app an
 
 - [Choose a mode](#choose-a-mode)
 - [Tools](#tools)
+- [Inverted cards](#inverted-cards)
 - [Remote HTTP](#remote-http)
 - [Upload media without base64](#upload-media-without-base64)
 - [Local stdio](#local-stdio)
@@ -39,7 +40,7 @@ You need a MetraCards account (the same Google or Apple login used in the app an
 | `decks_delete` | `DELETE /decks/{id}` (auth) |
 | `cards_list` | `GET /flashcards` (auth; optional `deck_id`, `since`) |
 | `cards_get` | `GET /flashcards/{id}` (auth) |
-| `cards_create` | `POST /flashcards` (auth) |
+| `cards_create` | `POST /flashcards` (auth). With `source_card_id` it creates the [inverted card](#inverted-cards). |
 | `cards_update` | `PUT /flashcards/{id}` (auth) |
 | `cards_delete` | `DELETE /flashcards/{id}` (auth) |
 | `cards_media_presign` | `POST /s3/presigned-url` (auth). Returns a presigned PUT URL plus the flashcard fields to set, so the file never becomes base64 in the context. |
@@ -60,12 +61,36 @@ You need a MetraCards account (the same Google or Apple login used in the app an
 | `schedules_delete_batch` | `POST /review-schedules/batch/delete` (auth; 1–500 ids) |
 | `decks_create_batch` | `POST /decks/batch` (auth; 1–100) |
 | `decks_delete_batch` | `POST /decks/batch/delete` (auth; 1–100 ids; cascade deletes flashcards, review history, and media) |
-| `cards_create_batch` | `POST /flashcards/batch` (auth; 1–500) |
+| `cards_create_batch` | `POST /flashcards/batch` (auth; 1–500; items accept `source_card_id`) |
 | `cards_delete_batch` | `POST /flashcards/batch/delete` (auth; 1–500 ids) |
 | `stats_usage` | `GET /users/usage-stats` (auth) |
 | `stats_activity` | `GET /activity` (auth; optional `months` 1–24, default 12) |
 
 Typical flow: authenticate, pick or create a deck, create a card, call `cards_media_presign` (hosted HTTP) or `cards_upload_media` (stdio), then optionally `cards_generate_audio`.
+
+## Inverted cards
+
+An inverted card mirrors an original with front and back swapped. It has its own id and review schedule but no content of its own: the API fills it in from the original on every read.
+
+```jsonc
+// cards_create: no front, back, media or id
+{ "deck_id": "<deck of the original>", "source_card_id": "<original card id>" }
+```
+
+| Action | Result |
+|--------|--------|
+| Create | The API derives the id from `source_card_id`, so there is at most one per original. |
+| Edit content (`cards_update`) or generate audio | Rejected with `INVERTED_CARD_READ_ONLY`. Edit the original; the inverted card follows. |
+| Delete the original | Deletes both. |
+| Delete the inverted card | The original is kept. |
+
+| Error code | Cause |
+|------------|-------|
+| `SOURCE_CARD_NOT_FOUND` | The original is missing, deleted, in another deck, not yours, or is itself inverted. |
+| `INVALID_INVERTED_CARD_ID` | An `id` other than the derived one was sent. Omit `id`. |
+| `INVERTED_CARD_READ_ONLY` | Content was sent to an inverted card, or audio generation was requested for it. |
+
+A batch is not a transaction: when one item is rejected (its id is listed in `failed`), others may already have been saved.
 
 ---
 
