@@ -150,3 +150,31 @@ describe('cards_create_batch with source_card_id', () => {
     }
   });
 });
+
+describe('tool descriptions explain inverted cards', () => {
+  it('tells the client the mirror rules', async () => {
+    const { result } = await callTool('tools/list', {});
+    const describe_ = (name: string) =>
+      result.tools.find((t) => t.name === name).description as string;
+
+    for (const name of [
+      'cards_update',
+      'cards_generate_audio',
+      'cards_media_presign',
+      'cards_upload_media',
+    ]) {
+      assert.match(describe_(name), /inverted card.*read-only.*edit the original/i, name);
+    }
+    for (const name of ['cards_delete', 'cards_delete_batch']) {
+      assert.match(describe_(name), /original also deletes its inverted card/i, name);
+    }
+    for (const name of ['cards_list', 'cards_get']) {
+      assert.match(describe_(name), /source_card_id/, name);
+    }
+    const create = result.tools.find((t) => t.name === 'cards_create');
+    assert.match(
+      create.inputSchema.properties.source_card_id.description,
+      /inverted card/i,
+    );
+  });
+});

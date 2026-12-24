@@ -11,7 +11,7 @@ export function registerCardsList(
   server.registerTool(
     'cards_list',
     {
-      description: 'List flashcards for the authenticated MetraCards user',
+      description: 'List flashcards for the authenticated MetraCards user. Inverted cards have source_card_id set and come with content already filled in.',
       inputSchema: z.object({
         deck_id: uuidSchema.optional(),
         since: z.string().min(1).optional(),
