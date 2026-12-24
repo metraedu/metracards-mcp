@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { uuidSchema } from '../schemas.js';
+import { MIRROR_DELETE, uuidSchema } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerCardsDelete(
@@ -11,7 +11,7 @@ export function registerCardsDelete(
   server.registerTool(
     'cards_delete',
     {
-      description: 'Soft-delete a flashcard by id',
+      description: `Soft-delete a flashcard by id. ${MIRROR_DELETE}`,
       inputSchema: z.object({ id: uuidSchema }),
     },
     async ({ id }) => {

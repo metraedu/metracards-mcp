@@ -27,6 +27,7 @@ export type UpdateDeckBody = {
 export type CreateFlashcardBody = {
   id?: string;
   deck_id: string;
+  source_card_id?: string;
   front: string;
   back: string;
   category?: string | null;
