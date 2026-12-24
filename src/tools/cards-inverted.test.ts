@@ -16,6 +16,9 @@ registerHooks({
   },
 });
 const { registerCardsTools } = await import('./cards/index.ts');
+const { mapToolError } = await import('./shared.ts');
+const { AuthRequiredError } = await import('../auth/token-provider.ts');
+const { MediaUploadError } = await import('../media/upload.ts');
 
 const DECK = '11111111-1111-4111-8111-111111111111';
 const SOURCE = '33333333-3333-4333-8333-333333333333';
@@ -176,5 +179,49 @@ describe('tool descriptions explain inverted cards', () => {
       create.inputSchema.properties.source_card_id.description,
       /inverted card/i,
     );
+  });
+});
+
+describe('inverted card API errors', () => {
+  const reply = (code: string) => ({
+    status: 422,
+    body: { code, message: 'rejected', failed: [SOURCE] },
+  });
+  const mirrorItem = { deck_id: DECK, source_card_id: SOURCE };
+
+  for (const [code, tool, args, hint] of [
+    ['SOURCE_CARD_NOT_FOUND', 'cards_create', mirrorItem, /same deck_id/],
+    ['SOURCE_CARD_NOT_FOUND', 'cards_create_batch', { items: [mirrorItem] }, /may already have been saved/],
+    ['INVALID_INVERTED_CARD_ID', 'cards_create', { ...mirrorItem, id: DECK }, /Omit id/],
+    ['INVERTED_CARD_READ_ONLY', 'cards_update', { id: SOURCE, front: 'x' }, /edit the original/i],
+  ] as const) {
+    it(`${tool} explains how to recover from ${code}`, async () => {
+      const { result } = await callTool(tool, args, reply(code));
+      const payload = JSON.parse(result.content[0].text);
+      assert.equal(result.isError, true);
+      assert.equal(payload.statusCode, 422);
+      assert.match(payload.body, new RegExp(code));
+      assert.match(payload.hint, hint);
+    });
+  }
+
+  it('adds no hint to other API errors, even if the message quotes a code', async () => {
+    const { result } = await callTool('cards_create', mirrorItem, {
+      status: 422,
+      body: { message: '"SOURCE_CARD_NOT_FOUND" is not allowed' },
+    });
+    assert.equal(result.isError, true);
+    assert.equal('hint' in JSON.parse(result.content[0].text), false);
+  });
+});
+
+describe('mapToolError for the other failures', () => {
+  const payload = (err: unknown) => JSON.parse(mapToolError(err).content[0].text);
+
+  it('keeps the existing envelopes', () => {
+    assert.match(payload(new AuthRequiredError()).hint, /auth_login/);
+    assert.equal(payload(new MediaUploadError('boom')).statusCode, null);
+    assert.deepEqual(payload(new Error('x')), { ok: false, error: 'x' });
+    assert.deepEqual(payload('y'), { ok: false, error: 'y' });
   });
 });
