@@ -17,6 +17,7 @@ registerHooks({
 });
 const { registerCardsTools } = await import('./cards/index.ts');
 const { mapToolError } = await import('./shared.ts');
+const { MetraCardsApiError } = await import('../clients/metracards-api.ts');
 const { AuthRequiredError } = await import('../auth/token-provider.ts');
 const { MediaUploadError } = await import('../media/upload.ts');
 
@@ -223,5 +224,13 @@ describe('mapToolError for the other failures', () => {
     assert.equal(payload(new MediaUploadError('boom')).statusCode, null);
     assert.deepEqual(payload(new Error('x')), { ok: false, error: 'x' });
     assert.deepEqual(payload('y'), { ok: false, error: 'y' });
+    assert.equal(payload(new AuthRequiredError('')).error, 'Not authenticated');
+    assert.equal(payload(new MediaUploadError('boom', { statusCode: 403 })).statusCode, 403);
+    assert.equal(
+      mapToolError(new AuthRequiredError(), { authHint: 'h' }).content[0].text.includes('"h"'),
+      true,
+    );
+    const offline = payload(new MetraCardsApiError('offline'));
+    assert.deepEqual([offline.statusCode, offline.body, offline.hint], [null, null, undefined]);
   });
 });
