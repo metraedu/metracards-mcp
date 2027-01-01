@@ -54,7 +54,7 @@ describe('auth_status', () => {
   const profile = { uid: 'u1', email: null, displayName: null };
 
   it('reports the profile, or why there is none', async () => {
-    assert.deepEqual(await status(async () => profile), [{ authenticated: true, ...profile }, false]);
+    assert.deepEqual(await status(async () => profile), [{ authenticated: true, email: null, displayName: null }, false]);
     assert.deepEqual(await status(async () => null), [{ authenticated: false }, false]);
     assert.deepEqual(
       await status(async () => { throw new AuthRequiredError(); }),

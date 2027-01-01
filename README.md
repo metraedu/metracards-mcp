@@ -2,7 +2,7 @@
 
 MCP server for [MetraCards](https://metraedu.com.br). Create and manage decks and flashcards from Cursor, Claude Desktop, Claude Code, or ChatGPT.
 
-You need a MetraCards account (the same Google or Apple login used in the app and website).
+You need a MetraCards account (Google, Apple or email and password).
 
 ## Contents
 
@@ -19,7 +19,7 @@ You need a MetraCards account (the same Google or Apple login used in the app an
 | Tool | API / behavior |
 |------|----------------|
 | `health_check` | `GET /health`. No auth at the API; HTTP transport requires Connect or Bearer. |
-| `auth_status` | Check whether a uid/token is available via `TokenProvider` for the current request. |
+| `auth_status` | Check whether the request is authenticated |
 | `decks_list` | `GET /decks` (auth; optional `since`) |
 | `decks_get` | `GET /decks/{id}` (auth) |
 | `decks_create` | `POST /decks` (auth) |

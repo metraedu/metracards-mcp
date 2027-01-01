@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { colorSchema, uuidSchema } from '../schemas.js';
+import { colorSchema, uuidSchema, CREATE } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerDecksCreate(
@@ -11,6 +11,8 @@ export function registerDecksCreate(
   server.registerTool(
     'decks_create',
     {
+      title: 'Create deck',
+      annotations: CREATE,
       description: 'Create a deck for the authenticated user',
       inputSchema: z.object({
         id: uuidSchema.optional(),

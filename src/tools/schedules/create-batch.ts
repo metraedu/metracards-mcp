@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { scheduleUpsertItemSchema } from '../schemas.js';
+import { scheduleUpsertItemSchema, CREATE } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerSchedulesCreateBatch(
@@ -11,6 +11,8 @@ export function registerSchedulesCreateBatch(
   server.registerTool(
     'schedules_create_batch',
     {
+      title: 'Create review schedules in batch',
+      annotations: CREATE,
       description:
         'Create up to 500 review schedules (POST /review-schedules/batch)',
       inputSchema: z.object({

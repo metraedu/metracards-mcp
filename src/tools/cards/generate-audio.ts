@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { MIRROR_READ_ONLY, uuidSchema } from '../schemas.js';
+import { MIRROR_READ_ONLY, uuidSchema, CHANGE } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerCardsGenerateAudio(
@@ -11,6 +11,8 @@ export function registerCardsGenerateAudio(
   server.registerTool(
     'cards_generate_audio',
     {
+      title: 'Generate flashcard audio',
+      annotations: CHANGE,
       description:
         'Generate TTS audio server-side and attach it to the flashcard (updates audio_file_url/audio_file_size on the given side). ' +
         MIRROR_READ_ONLY,

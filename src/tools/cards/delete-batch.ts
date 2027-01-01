@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { MIRROR_DELETE, uuidSchema } from '../schemas.js';
+import { MIRROR_DELETE, uuidSchema, CHANGE } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerCardsDeleteBatch(
@@ -11,6 +11,8 @@ export function registerCardsDeleteBatch(
   server.registerTool(
     'cards_delete_batch',
     {
+      title: 'Delete flashcards in batch',
+      annotations: CHANGE,
       description:
         'Soft-delete up to 500 flashcards by id (POST /flashcards/batch/delete). ' +
         MIRROR_DELETE,

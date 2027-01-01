@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { colorSchema, uuidSchema } from '../schemas.js';
+import { colorSchema, uuidSchema, CHANGE } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerDecksUpdate(
@@ -11,6 +11,8 @@ export function registerDecksUpdate(
   server.registerTool(
     'decks_update',
     {
+      title: 'Update deck',
+      annotations: CHANGE,
       description: 'Update a deck by id',
       inputSchema: z.object({
         id: uuidSchema,

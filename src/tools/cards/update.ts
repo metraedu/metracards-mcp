@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { MIRROR_READ_ONLY, mediaFieldsSchema, uuidSchema } from '../schemas.js';
+import { MIRROR_READ_ONLY, mediaFieldsSchema, uuidSchema, CHANGE } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerCardsUpdate(
@@ -11,6 +11,8 @@ export function registerCardsUpdate(
   server.registerTool(
     'cards_update',
     {
+      title: 'Update flashcard',
+      annotations: CHANGE,
       description: `Update a flashcard by id. ${MIRROR_READ_ONLY}`,
       inputSchema: z.object({
         id: uuidSchema,

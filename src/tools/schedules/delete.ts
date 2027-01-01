@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { uuidSchema } from '../schemas.js';
+import { uuidSchema, CHANGE } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerSchedulesDelete(
@@ -11,6 +11,8 @@ export function registerSchedulesDelete(
   server.registerTool(
     'schedules_delete',
     {
+      title: 'Delete review schedule',
+      annotations: CHANGE,
       description:
         'Soft-delete a review schedule by id (API: DELETE /review-schedules/{id})',
       inputSchema: z.object({ id: uuidSchema }),
