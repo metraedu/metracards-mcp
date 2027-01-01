@@ -10,7 +10,6 @@ import { registerCardsGet } from './get.js';
 import { registerCardsList } from './list.js';
 import { registerCardsMediaPresign } from './media-presign.js';
 import { registerCardsUpdate } from './update.js';
-import { registerCardsUploadMedia } from './upload-media.js';
 
 export type { CardsToolDeps } from './deps.js';
 
@@ -27,6 +26,5 @@ export function registerCardsTools(
   registerCardsCreateBatch(server, client);
   registerCardsDeleteBatch(server, client);
   registerCardsMediaPresign(server, client, deps);
-  registerCardsUploadMedia(server, client, deps);
   registerCardsGenerateAudio(server, client);
 }

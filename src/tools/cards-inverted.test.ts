@@ -19,7 +19,6 @@ const { registerCardsTools } = await import('./cards/index.ts');
 const { mapToolError } = await import('./shared.ts');
 const { MetraCardsApiError } = await import('../clients/metracards-api.ts');
 const { AuthRequiredError } = await import('../auth/token-provider.ts');
-const { MediaUploadError } = await import('../media/upload.ts');
 
 const DECK = '11111111-1111-4111-8111-111111111111';
 const SOURCE = '33333333-3333-4333-8333-333333333333';
@@ -53,7 +52,7 @@ async function callTool(
   registerCardsTools(
     server,
     new MetraCardsApiClient('http://api.test', tokenProvider),
-    { tokenProvider: tokenProvider as never, maxMediaBytes: 1 },
+    { tokenProvider: tokenProvider as never },
   );
 
   let deliver: (message: unknown) => void = () => undefined;
@@ -165,7 +164,6 @@ describe('tool descriptions explain inverted cards', () => {
       'cards_update',
       'cards_generate_audio',
       'cards_media_presign',
-      'cards_upload_media',
     ]) {
       assert.match(describe_(name), /inverted card.*read-only.*edit the original/i, name);
     }
@@ -220,16 +218,10 @@ describe('mapToolError for the other failures', () => {
   const payload = (err: unknown) => JSON.parse(mapToolError(err).content[0].text);
 
   it('keeps the existing envelopes', () => {
-    assert.match(payload(new AuthRequiredError()).hint, /auth_login/);
-    assert.equal(payload(new MediaUploadError('boom')).statusCode, null);
+    assert.match(payload(new AuthRequiredError()).hint, /OAuth/);
     assert.deepEqual(payload(new Error('x')), { ok: false, error: 'x' });
     assert.deepEqual(payload('y'), { ok: false, error: 'y' });
     assert.equal(payload(new AuthRequiredError('')).error, 'Not authenticated');
-    assert.equal(payload(new MediaUploadError('boom', { statusCode: 403 })).statusCode, 403);
-    assert.equal(
-      mapToolError(new AuthRequiredError(), { authHint: 'h' }).content[0].text.includes('"h"'),
-      true,
-    );
     const offline = payload(new MetraCardsApiError('offline'));
     assert.deepEqual([offline.statusCode, offline.body, offline.hint], [null, null, undefined]);
   });

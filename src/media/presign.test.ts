@@ -10,6 +10,7 @@ function clientStub(calls: unknown[]) {
     },
   };
 }
+import { buildFlashcardMediaKey, mediaFieldNames } from './presign.ts';
 
 describe('createFlashcardMediaPresign', () => {
   it('presigns a PUT for a uid-scoped key and returns the fields to update', async () => {
@@ -113,5 +114,46 @@ describe('createFlashcardMediaPresign', () => {
       }),
       /presign exploded/,
     );
+  });
+});
+
+describe('buildFlashcardMediaKey', () => {
+  it('uses users/{uid}/flashcards/{id}/{side}-{kind}-{ts}.{ext}', () => {
+    const key = buildFlashcardMediaKey({
+      uid: 'uid1',
+      flashcardId: 'c1',
+      side: 'front',
+      kind: 'image',
+      extension: 'png',
+      nowMs: 1700000000000,
+    });
+    assert.equal(
+      key,
+      'users/uid1/flashcards/c1/front-image-1700000000000.png',
+    );
+  });
+});
+
+describe('mediaFieldNames', () => {
+  it('maps front sides to unprefixed flashcard fields', () => {
+    assert.deepEqual(mediaFieldNames('front', 'audio'), {
+      urlField: 'audio_file_url',
+      sizeField: 'audio_file_size',
+    });
+    assert.deepEqual(mediaFieldNames('front', 'image'), {
+      urlField: 'image_file_url',
+      sizeField: 'image_file_size',
+    });
+  });
+
+  it('maps back sides to back_ prefixed flashcard fields', () => {
+    assert.deepEqual(mediaFieldNames('back', 'audio'), {
+      urlField: 'back_audio_file_url',
+      sizeField: 'back_audio_file_size',
+    });
+    assert.deepEqual(mediaFieldNames('back', 'image'), {
+      urlField: 'back_image_file_url',
+      sizeField: 'back_image_file_size',
+    });
   });
 });
