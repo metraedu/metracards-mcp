@@ -31,10 +31,7 @@ export function registerCardsGenerateAudio(
         });
         return textResult(updated as Record<string, unknown>);
       } catch (err) {
-        return mapToolError(err, {
-          authHint:
-            'On stdio call auth_login; on HTTP use OAuth Connect or Authorization: Bearer <Firebase ID token>.',
-        });
+        return mapToolError(err);
       }
     },
   );

@@ -1,6 +1,5 @@
 import { AuthRequiredError } from '../auth/token-provider.js';
 import { MetraCardsApiError } from '../clients/metracards-api.js';
-import { MediaUploadError } from '../media/upload.js';
 
 const BATCH_NOTE =
   'In a batch, cards other than the ones listed in `failed` may already have been saved.';
@@ -22,18 +21,13 @@ export function textResult(payload: unknown, isError = false) {
   };
 }
 
-export function mapToolError(
-  err: unknown,
-  options?: { authHint?: string },
-) {
+export function mapToolError(err: unknown) {
   if (err instanceof AuthRequiredError) {
     return textResult(
       {
         ok: false,
         error: err.message || 'Not authenticated',
-        hint:
-          options?.authHint ??
-          'On stdio call auth_login; on HTTP use OAuth Connect or Authorization: Bearer <Firebase ID token>.',
+        hint: 'Reconnect MetraCards with OAuth.',
       },
       true,
     );
@@ -49,16 +43,6 @@ export function mapToolError(
         statusCode: err.statusCode ?? null,
         body: err.body ?? null,
         hint,
-      },
-      true,
-    );
-  }
-  if (err instanceof MediaUploadError) {
-    return textResult(
-      {
-        ok: false,
-        error: err.message,
-        statusCode: err.statusCode ?? null,
       },
       true,
     );

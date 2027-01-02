@@ -18,9 +18,7 @@ export function registerCardsDelete(
       try {
         return textResult(await client.deleteFlashcard(id));
       } catch (err) {
-        return mapToolError(err, {
-          authHint: 'On stdio call auth_login; on HTTP use OAuth Connect or Authorization: Bearer <Firebase ID token>.',
-        });
+        return mapToolError(err);
       }
     },
   );

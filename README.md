@@ -6,32 +6,19 @@ You need a MetraCards account (the same Google or Apple login used in the app an
 
 ## Contents
 
-- [Choose a mode](#choose-a-mode)
 - [Tools](#tools)
 - [Inverted cards](#inverted-cards)
 - [Remote HTTP](#remote-http)
 - [Upload media without base64](#upload-media-without-base64)
-- [Local stdio](#local-stdio)
 - [Check that it works](#check-that-it-works)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
-
-## Choose a mode
-
-| | Remote HTTP | Local stdio |
-|---|---|---|
-| When | Default for most clients | Local image/audio uploads without a presign round-trip |
-| Connect | `https://mcp.metracards.com/mcp` | Run `dist/index.js` on your machine |
-| Auth | Browser OAuth / Connect | Call the `auth_login` tool once |
-| Media | `cards_media_presign` + `curl` + `cards_update` (`content_base64` as fallback) | Prefer absolute `file_path` |
 
 ## Tools
 
 | Tool | API / behavior |
 |------|----------------|
 | `health_check` | `GET /health`. No auth at the API; HTTP transport requires Connect or Bearer. |
-| `auth_login` | stdio: browser Google/Apple → store refresh token → `POST /users`. HTTP: structured error (use Connect or Bearer). |
-| `auth_logout` | stdio: clear local credentials. HTTP: structured error. |
 | `auth_status` | Check whether a uid/token is available via `TokenProvider` for the current request. |
 | `decks_list` | `GET /decks` (auth; optional `since`) |
 | `decks_get` | `GET /decks/{id}` (auth) |
@@ -44,7 +31,6 @@ You need a MetraCards account (the same Google or Apple login used in the app an
 | `cards_update` | `PUT /flashcards/{id}` (auth) |
 | `cards_delete` | `DELETE /flashcards/{id}` (auth) |
 | `cards_media_presign` | `POST /s3/presigned-url` (auth). Returns a presigned PUT URL plus the flashcard fields to set, so the file never becomes base64 in the context. |
-| `cards_upload_media` | Presign and S3 PUT from `file_path` or `content_base64` (one or the other, not both). |
 | `cards_generate_audio` | `POST /flashcards/{id}/audio` (auth; `side`, `text`, `language`). The API generates the TTS, stores the mp3 in S3 and attaches it to the flashcard; returns the updated flashcard. |
 | `reviews_list` | `GET /reviews` (auth; optional `card_id`, `since`) |
 | `reviews_get` | `GET /reviews/{id}` (auth) |
@@ -66,7 +52,7 @@ You need a MetraCards account (the same Google or Apple login used in the app an
 | `stats_usage` | `GET /users/usage-stats` (auth) |
 | `stats_activity` | `GET /activity` (auth; optional `months` 1–24, default 12) |
 
-Typical flow: authenticate, pick or create a deck, create a card, call `cards_media_presign` (hosted HTTP) or `cards_upload_media` (stdio), then optionally `cards_generate_audio`.
+Typical flow: authenticate, pick or create a deck, create a card, call `cards_media_presign`, then optionally `cards_generate_audio`.
 
 ## Inverted cards
 
@@ -178,9 +164,8 @@ Or Settings → MCP → add the same URL. Complete OAuth when Cursor prompts.
 
 ## Upload media without base64
 
-On hosted HTTP the server has no access to your disk, and sending a file as
-`content_base64` costs a lot of context (a 1 MB file is roughly 350k tokens).
-Use the presign flow instead — the bytes go straight from your machine to S3:
+The server has no access to your disk. The presign flow sends the bytes
+straight from your machine to S3:
 
 ```bash
 # 1. cards_media_presign { flashcard_id, side: "front", kind: "audio", file_extension: "mp3" }
@@ -191,78 +176,6 @@ curl --fail --upload-file clip.mp3 -H "Content-Type: audio/mpeg" "<url>"
 
 The response carries `url_field` and `size_field`, so you do not have to work
 out the `back_` prefix yourself. The URL is short-lived: do not log or share it.
-
----
-
-## Local stdio
-
-Use this when agents need to upload files from disk via `file_path`, which avoids sending large base64 strings in the context.
-
-### Requirements
-
-- Node.js 20+
-- Clone of this repo, built once
-
-```bash
-git clone git@github.com:metraedu/metracards-mcp.git
-cd metracards-mcp
-npm install
-npm run build
-```
-
-Firebase is included with the package. You do not need a `.env` file for normal use. To point at a local API, set `METRACARDS_API_URL=http://127.0.0.1:3001` in `.env`.
-
-Add `localhost` to Firebase Authentication → Authorized domains (required for `auth_login`).
-
-### Standard config
-
-Replace the path with the absolute path to your build:
-
-```json
-{
-  "mcpServers": {
-    "metracards": {
-      "command": "node",
-      "args": ["/ABSOLUTE/PATH/TO/metracards-mcp/dist/index.js"]
-    }
-  }
-}
-```
-
-### Cursor
-
-Paste the standard config into `~/.cursor/mcp.json` or `.cursor/mcp.json`, then reload MCP / restart Cursor.
-
-### Claude Desktop
-
-Paste the standard config into `claude_desktop_config.json` (paths above). Fully quit and reopen Claude.
-
-### Claude Code
-
-```bash
-claude mcp add metracards -- node /ABSOLUTE/PATH/TO/metracards-mcp/dist/index.js
-```
-
-Project scope:
-
-```bash
-claude mcp add metracards --scope project -- \
-  node /ABSOLUTE/PATH/TO/metracards-mcp/dist/index.js
-```
-
-### First login (stdio only)
-
-There is no separate Authenticate button. In chat:
-
-> Call `auth_login` for MetraCards
-
-Or use View tools → `auth_login`.
-
-1. Browser opens on `http://127.0.0.1:<port>/`
-2. Sign in with Google or Apple
-3. Credentials are saved at `~/.config/metracards-mcp/credentials.json` with restricted permissions
-
-Later tools refresh the token automatically. For media uploads, use absolute `file_path` when possible.
 
 ---
 
@@ -282,12 +195,9 @@ If your decks appear, you are set up correctly.
 
 | Problem | Fix |
 |---------|-----|
-| Server never starts | Fully quit the client (not just close the window) and reopen |
-| `spawn node ENOENT` / `npx` not found | Install Node 20+ and ensure it is on PATH; on macOS GUI apps may need the full path, e.g. `/opt/homebrew/bin/node` |
+| `npx` not found (Claude Desktop via `mcp-remote`) | Install Node 20+ and ensure it is on PATH; on macOS GUI apps may need the full path |
 | Invalid JSON / server ignored | Trailing commas in the JSON break the whole `mcpServers` file. Validate it. |
-| stdio tools say not authenticated | Call `auth_login` once |
-| HTTP media upload fails with `file_path` | Hosted HTTP has no local disk. Use `cards_media_presign` (see [Upload media without base64](#upload-media-without-base64)), or switch to stdio. |
-| OAuth / login page fails on stdio | Add `localhost` under Firebase Authentication → Authorized domains |
+| Not authenticated | Reconnect MetraCards from the client and sign in again |
 
 ## License
 

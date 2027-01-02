@@ -15,7 +15,7 @@ export function registerCardsMediaPresign(
     'cards_media_presign',
     {
       description:
-        'Get a presigned PUT URL to upload flashcard media from the caller machine, without sending base64 through the context. Upload the file with curl, then attach it with cards_update using the returned url_field/size_field. Preferred over cards_upload_media on hosted HTTP. ' +
+        'Get a presigned PUT URL to upload flashcard media from the caller machine, without sending base64 through the context. Upload the file with curl, then attach it with cards_update using the returned url_field/size_field. ' +
         MIRROR_READ_ONLY,
       inputSchema: z.object({
         flashcard_id: uuidSchema,
@@ -38,10 +38,7 @@ export function registerCardsMediaPresign(
           }),
         );
       } catch (err) {
-        return mapToolError(err, {
-          authHint:
-            'On stdio call auth_login; on HTTP use OAuth Connect or Authorization: Bearer <Firebase ID token>.',
-        });
+        return mapToolError(err);
       }
     },
   );

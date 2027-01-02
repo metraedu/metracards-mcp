@@ -2,22 +2,22 @@ import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { AuthRequiredError } from '../../auth/token-provider.js';
 import { textResult } from '../shared.js';
-import type { AuthToolDeps } from './deps.js';
+import type { TokenProvider } from '../../auth/token-provider.js';
 
 export function registerAuthStatus(
   server: McpServer,
-  deps: AuthToolDeps,
+  tokenProvider: TokenProvider,
 ): void {
   server.registerTool(
     'auth_status',
     {
       description:
-        'Show whether MetraCards MCP has an authenticated user (stdio credentials or HTTP Bearer / OAuth)',
+        'Show whether MetraCards MCP has an authenticated user',
       inputSchema: z.object({}),
     },
     async () => {
       try {
-        const profile = await deps.tokenProvider.getProfile();
+        const profile = await tokenProvider.getProfile();
         if (!profile) {
           return textResult({ authenticated: false });
         }
@@ -26,8 +26,6 @@ export function registerAuthStatus(
           uid: profile.uid,
           email: profile.email,
           displayName: profile.displayName,
-          provider: profile.provider,
-          updatedAt: profile.updatedAt,
         });
       } catch (err) {
         if (err instanceof AuthRequiredError) {
