@@ -660,7 +660,7 @@ export class MetraCardsApiClient {
     if (!response.ok) {
       throw new MetraCardsApiError(
         `MetraCards API ${label} returned HTTP ${response.status}`,
-        { statusCode: response.status, body: text.slice(0, 500) },
+        { statusCode: response.status, body: text },
       );
     }
     if (text.trim() === '') {

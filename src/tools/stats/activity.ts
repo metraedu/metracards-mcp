@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
 import { mapToolError, textResult } from '../shared.js';
+import { READ } from '../schemas.js';
 
 export function registerStatsActivity(
   server: McpServer,
@@ -10,6 +11,8 @@ export function registerStatsActivity(
   server.registerTool(
     'stats_activity',
     {
+      title: 'Get study activity',
+      annotations: READ,
       description:
         'Get review activity calendar (reviews_by_date, streaks). Optional months (1–24) defaults to 12 when omitted. GET /activity',
       inputSchema: z.object({

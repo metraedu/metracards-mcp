@@ -24,6 +24,7 @@ export type AppConfig = {
   apiUrl: string;
   firebase: FirebaseConfig;
   http: HttpConfig;
+  openaiAppsChallengeToken?: string;
 };
 
 function parseCsv(value: string | undefined): string[] {
@@ -78,6 +79,8 @@ export function loadConfig(): AppConfig {
     apiUrl: apiUrl.replace(/\/$/, ''),
     firebase: METRACARDS_FIREBASE,
     http: readHttpConfig(),
+    openaiAppsChallengeToken:
+      process.env.METRACARDS_MCP_OPENAI_CHALLENGE_TOKEN?.trim() || undefined,
   };
 }
 

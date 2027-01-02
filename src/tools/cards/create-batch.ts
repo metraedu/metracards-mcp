@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { cardCreateItemSchema } from '../schemas.js';
+import { cardCreateItemSchema, CREATE } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerCardsCreateBatch(
@@ -11,6 +11,8 @@ export function registerCardsCreateBatch(
   server.registerTool(
     'cards_create_batch',
     {
+      title: 'Create flashcards in batch',
+      annotations: CREATE,
       description:
         'Create up to 500 flashcards in one request (POST /flashcards/batch)',
       inputSchema: z.object({

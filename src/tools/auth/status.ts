@@ -3,6 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { AuthRequiredError } from '../../auth/token-provider.js';
 import { textResult } from '../shared.js';
 import type { TokenProvider } from '../../auth/token-provider.js';
+import { READ } from '../schemas.js';
 
 export function registerAuthStatus(
   server: McpServer,
@@ -11,6 +12,8 @@ export function registerAuthStatus(
   server.registerTool(
     'auth_status',
     {
+      title: 'Check sign-in status',
+      annotations: READ,
       description:
         'Show whether MetraCards MCP has an authenticated user',
       inputSchema: z.object({}),
@@ -23,7 +26,6 @@ export function registerAuthStatus(
         }
         return textResult({
           authenticated: true,
-          uid: profile.uid,
           email: profile.email,
           displayName: profile.displayName,
         });

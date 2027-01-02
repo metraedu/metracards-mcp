@@ -199,7 +199,7 @@ describe('inverted card API errors', () => {
       const payload = JSON.parse(result.content[0].text);
       assert.equal(result.isError, true);
       assert.equal(payload.statusCode, 422);
-      assert.match(payload.body, new RegExp(code));
+      assert.equal(payload.code, code);
       assert.match(payload.hint, hint);
     });
   }
@@ -223,6 +223,6 @@ describe('mapToolError for the other failures', () => {
     assert.deepEqual(payload('y'), { ok: false, error: 'y' });
     assert.equal(payload(new AuthRequiredError('')).error, 'Not authenticated');
     const offline = payload(new MetraCardsApiError('offline'));
-    assert.deepEqual([offline.statusCode, offline.body, offline.hint], [null, null, undefined]);
+    assert.deepEqual([offline.statusCode, offline.code, offline.hint], [null, undefined, undefined]);
   });
 });

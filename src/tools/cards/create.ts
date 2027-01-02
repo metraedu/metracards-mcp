@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { cardCreateItemSchema } from '../schemas.js';
+import { cardCreateItemSchema, CREATE } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerCardsCreate(
@@ -10,6 +10,8 @@ export function registerCardsCreate(
   server.registerTool(
     'cards_create',
     {
+      title: 'Create flashcard',
+      annotations: CREATE,
       description: 'Create a flashcard for the authenticated user',
       inputSchema: cardCreateItemSchema,
     },

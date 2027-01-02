@@ -52,6 +52,16 @@ export const deckCreateItemSchema = z.object({
   daily_new_cards_limit: z.number().int().min(1).optional(),
 });
 
+const hints = (readOnlyHint: boolean, destructiveHint: boolean) => ({
+  readOnlyHint,
+  destructiveHint,
+  // Every tool only touches the signed-in user's own MetraCards account.
+  openWorldHint: false,
+});
+export const READ = hints(true, false);
+export const CREATE = hints(false, false);
+export const CHANGE = hints(false, true);
+
 export const MIRROR_READ_ONLY =
   'Content of an inverted card (source_card_id set) is read-only: edit the original instead.';
 

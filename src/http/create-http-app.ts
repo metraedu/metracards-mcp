@@ -117,6 +117,12 @@ export function createHttpApp(deps: CreateHttpAppDeps): HttpApp {
       res.json(authorizationServerMetadata);
     },
   );
+  const challengeToken = deps.config.openaiAppsChallengeToken;
+  if (challengeToken) {
+    app.get('/.well-known/openai-apps-challenge', (_req, res) => {
+      res.type('text/plain').send(challengeToken);
+    });
+  }
   app.use(createDcrRouter(deps.oauthStore));
   app.use(
     createAuthorizeRouter({

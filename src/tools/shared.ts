@@ -12,11 +12,25 @@ const API_ERROR_HINTS = {
     'Inverted cards are read-only: edit the original, whose id is the source_card_id returned by cards_get.',
 };
 
+// Internal account ids are of no use to the model.
+const dropUserIds = (key: string, value: unknown) =>
+  key === 'user_id' || key === 'userId' ? undefined : value;
+
+// Only these fields of the API error body are safe and useful to return.
+function publicErrorFields(body?: string) {
+  try {
+    const { code, failed } = JSON.parse(body ?? '') ?? {};
+    return { code, failed };
+  } catch {
+    return {};
+  }
+}
+
 export function textResult(payload: unknown, isError = false) {
   return {
     isError,
     content: [
-      { type: 'text' as const, text: JSON.stringify(payload, null, 2) },
+      { type: 'text' as const, text: JSON.stringify(payload, dropUserIds, 2) },
     ],
   };
 }
@@ -41,7 +55,7 @@ export function mapToolError(err: unknown) {
         ok: false,
         error: err.message,
         statusCode: err.statusCode ?? null,
-        body: err.body ?? null,
+        ...publicErrorFields(err.body),
         hint,
       },
       true,

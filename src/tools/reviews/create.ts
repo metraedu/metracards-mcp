@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { reviewCreateItemSchema } from '../schemas.js';
+import { reviewCreateItemSchema, CREATE } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerReviewsCreate(
@@ -10,6 +10,8 @@ export function registerReviewsCreate(
   server.registerTool(
     'reviews_create',
     {
+      title: 'Create review',
+      annotations: CREATE,
       description:
         'Record a review (again|hard|good|easy) for a flashcard; may update spaced-repetition fields server-side',
       inputSchema: reviewCreateItemSchema,
