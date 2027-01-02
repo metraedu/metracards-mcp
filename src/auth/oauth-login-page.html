@@ -13,6 +13,7 @@
       button { width: 100%; margin: 0 0 12px; padding: 12px 14px; border: 1px solid #d1d5db; border-radius: 8px; background: #111; color: #fff; font-size: .95rem; cursor: pointer; }
       button.secondary { background: #fff; color: #111; }
       button:disabled { opacity: .6; cursor: wait; }
+      input { box-sizing: border-box; width: 100%; margin: 0 0 12px; padding: 12px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: .95rem; }
       #status { min-height: 1.25rem; font-size: .9rem; color: #4b5563; }
       #status.error { color: #b91c1c; }
       #status.ok { color: #047857; }
@@ -24,6 +25,11 @@
       <p>Sign in to authorize this MCP client.</p>
       <button id="google" type="button">Continue with Google</button>
       <button id="apple" class="secondary" type="button">Continue with Apple</button>
+      <form id="password-form">
+        <input id="email" type="email" autocomplete="username" placeholder="Email" aria-label="Email" required />
+        <input id="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required />
+        <button type="submit">Sign in with email</button>
+      </form>
       <div id="status">Preparing…</div>
     </main>
     <script src="https://www.gstatic.com/firebasejs/12.10.0/firebase-app-compat.js"></script>
@@ -35,6 +41,8 @@
       const statusEl = document.getElementById('status');
       const googleBtn = document.getElementById('google');
       const appleBtn = document.getElementById('apple');
+      const passwordForm = document.getElementById('password-form');
+      const submitBtn = passwordForm.querySelector('button');
 
       function setStatus(message, kind) {
         statusEl.textContent = message;
@@ -44,6 +52,7 @@
       function setBusy(busy) {
         googleBtn.disabled = busy;
         appleBtn.disabled = busy;
+        submitBtn.disabled = busy;
       }
 
       async function postCallback(payload) {
@@ -59,19 +68,22 @@
         return response.json();
       }
 
-      async function signIn(providerName) {
+      function popupSignIn(providerName) {
+        const provider = providerName === 'apple'
+          ? new firebase.auth.OAuthProvider('apple.com')
+          : new firebase.auth.GoogleAuthProvider();
+        if (providerName === 'apple') {
+          provider.addScope('email');
+          provider.addScope('name');
+        }
+        return firebase.auth().signInWithPopup(provider);
+      }
+
+      async function signIn(providerName, getCredential) {
         setBusy(true);
-        setStatus('Waiting for provider…');
+        setStatus('Signing in…');
         try {
-          const provider = providerName === 'apple'
-            ? new firebase.auth.OAuthProvider('apple.com')
-            : new firebase.auth.GoogleAuthProvider();
-          if (providerName === 'apple') {
-            provider.addScope('email');
-            provider.addScope('name');
-          }
-          const result = await firebase.auth().signInWithPopup(provider);
-          const user = result.user;
+          const { user } = await getCredential();
           if (!user) throw new Error('No user returned from Firebase');
           const callback = await postCallback({
             state,
@@ -90,12 +102,23 @@
         }
       }
 
+      const signInWith = (providerName) => signIn(providerName, () => popupSignIn(providerName));
+
       try {
         firebase.initializeApp(firebaseConfig);
-        setStatus('Choose a provider to continue.');
-        googleBtn.addEventListener('click', () => signIn('google'));
-        appleBtn.addEventListener('click', () => signIn('apple'));
-        if (preferredProvider === 'google' || preferredProvider === 'apple') signIn(preferredProvider);
+        setStatus('Choose how to sign in.');
+        googleBtn.addEventListener('click', () => signInWith('google'));
+        appleBtn.addEventListener('click', () => signInWith('apple'));
+        passwordForm.addEventListener('submit', (event) => {
+          event.preventDefault();
+          signIn('password', () =>
+            firebase.auth().signInWithEmailAndPassword(
+              passwordForm.email.value,
+              passwordForm.password.value,
+            ),
+          );
+        });
+        if (preferredProvider === 'google' || preferredProvider === 'apple') signInWith(preferredProvider);
       } catch (err) {
         setStatus(err && err.message ? err.message : String(err), 'error');
       }

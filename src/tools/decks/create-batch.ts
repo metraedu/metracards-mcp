@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { deckCreateItemSchema } from '../schemas.js';
+import { deckCreateItemSchema, CREATE } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerDecksCreateBatch(
@@ -11,6 +11,8 @@ export function registerDecksCreateBatch(
   server.registerTool(
     'decks_create_batch',
     {
+      title: 'Create decks in batch',
+      annotations: CREATE,
       description: 'Create up to 100 decks in one request (POST /decks/batch)',
       inputSchema: z.object({
         items: z.array(deckCreateItemSchema).min(1).max(100),

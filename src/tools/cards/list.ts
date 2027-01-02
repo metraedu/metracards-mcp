@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { uuidSchema } from '../schemas.js';
+import { uuidSchema, READ } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerCardsList(
@@ -11,6 +11,8 @@ export function registerCardsList(
   server.registerTool(
     'cards_list',
     {
+      title: 'List flashcards',
+      annotations: READ,
       description: 'List flashcards for the authenticated MetraCards user. Inverted cards have source_card_id set and come with content already filled in.',
       inputSchema: z.object({
         deck_id: uuidSchema.optional(),

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { uuidSchema } from '../schemas.js';
+import { uuidSchema, READ } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerReviewsList(
@@ -11,6 +11,8 @@ export function registerReviewsList(
   server.registerTool(
     'reviews_list',
     {
+      title: 'List reviews',
+      annotations: READ,
       description:
         'List review history for the authenticated user (optional card_id / since)',
       inputSchema: z.object({

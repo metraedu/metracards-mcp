@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { MetraCardsApiClient } from '../../clients/metracards-api.js';
-import { daysOfWeekSchema, hhMmSchema, uuidSchema } from '../schemas.js';
+import { daysOfWeekSchema, hhMmSchema, uuidSchema, CHANGE } from '../schemas.js';
 import { mapToolError, textResult } from '../shared.js';
 
 export function registerSchedulesUpdate(
@@ -11,6 +11,8 @@ export function registerSchedulesUpdate(
   server.registerTool(
     'schedules_update',
     {
+      title: 'Update review schedule',
+      annotations: CHANGE,
       description: 'Update a review schedule by id (API: PUT /review-schedules/{id})',
       inputSchema: z.object({
         id: uuidSchema,
